@@ -125,6 +125,7 @@ test.describe("OrangeHRM - Reports Scenarios", { tag: "@reports" }, () => {
       await expect(dropdown.locator("li")).toHaveCount(3);
     }
   );
+  
 
   // ==========================================
   // PROJECT REPORTS

@@ -17,6 +17,7 @@ test.describe("Leave", { tag: "@batch" }, () => {
     await leave.openLeaveList();
     await expect(leave.employeeNameInput).toBeVisible();
   });
+  
 
   test.describe("Leave List Scenarios", { tag: "@leave" }, () => {
     test(

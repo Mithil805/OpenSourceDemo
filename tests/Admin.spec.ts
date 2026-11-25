@@ -28,6 +28,7 @@ test.describe("Admin", { tag: "@batch" }, () => {
       async ({ page }) => {
 
         test.setTimeout(120000);
+        
 
         const admin = new AdminPage(page);
 

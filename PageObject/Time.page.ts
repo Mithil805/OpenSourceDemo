@@ -19,6 +19,7 @@ export default class TimePage extends BasePage {
  
     // ==========================================
   // EDIT TIMESHEET LOCATORS
+  
   // ==========================================
 
   readonly addTimesheetRowButton!: Locator;

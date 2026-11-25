@@ -7,6 +7,7 @@ export default class DirectoryPage extends BasePage {
   readonly jobTitleDropdown: Locator;
   readonly locationDropdown: Locator;
   readonly dropdownOptions: Locator;
+  
   readonly searchButton: Locator;
   readonly resetButton: Locator;
   readonly resultsMessage: Locator;

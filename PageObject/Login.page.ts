@@ -14,6 +14,7 @@ export default class LoginPage extends BasePage {
     this.passwordLocator = this.page.getByPlaceholder("Password");
     this.submitLocator = this.page.getByRole("button", { name: "Login" });
     this.userMenu = this.page.locator(".oxd-userdropdown-name");
+    
     this.dashboardHeading = this.page.getByRole("heading", { name: "Dashboard" });
   }
 

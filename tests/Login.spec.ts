@@ -12,6 +12,7 @@ test("Verify Login Functionality", async ({ page }) => {
   );
   await login.fillCredentials(userData.username, userData.password);
   await login.clickLogin();
+  
 
   await expect(page).toHaveURL(/dashboard/);
   await expect(login.dashboardHeading).toBeVisible();

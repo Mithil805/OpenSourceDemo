@@ -12,6 +12,7 @@ export default class ReportsPage {
   readonly projectReportsOption: Locator;
   readonly employeeReportsOption: Locator;
   readonly attendanceSummaryOption: Locator;
+  
 
   // Project Reports fields
   readonly projectReportHeading: Locator;

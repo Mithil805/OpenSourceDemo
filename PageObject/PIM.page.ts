@@ -11,6 +11,7 @@ export default class PIMPage extends BasePage {
   readonly jobTitleDropdown: Locator;
   readonly subUnitDropdown: Locator;
   readonly dropdownOptions: Locator;
+  
   readonly searchButton: Locator;
   readonly resetButton: Locator;
   readonly addButton: Locator;

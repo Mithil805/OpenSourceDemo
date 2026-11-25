@@ -8,6 +8,7 @@ test.describe("Performance", { tag: "@batch" }, () => {
 		test.setTimeout(120000);
 		const performance = new PerformancePage(page);
 		await performance.loginAndOpenPerformance();
+		
 	});
 
 	test.describe("Performance Review Scenarios", { tag: "@performance" }, () => {

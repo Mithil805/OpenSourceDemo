@@ -17,6 +17,7 @@ test.describe("Claim", { tag: "@batch" }, () => {
       async ({ page }) => {
         test.setTimeout(180000);
         const claim = new ClaimPage(page);
+        
 
         const { employeeName, referenceId } =
           await claim.getFirstClaimIdentity();

@@ -15,6 +15,7 @@ test.describe("Directory", { tag: "@batch" }, () => {
 			"Search by employee name, job title, and location",
 			{ tag: ["@search", "@regression"] },
 			async ({ page }) => {
+				
 				test.setTimeout(180000);
 				const directory = new DirectoryPage(page);
 

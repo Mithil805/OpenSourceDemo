@@ -10,6 +10,7 @@ export default class BasePage {
 
   // ==========================================
   // NAVIGATE TO URL
+  
   // ==========================================
 
   async goto(url: string) {

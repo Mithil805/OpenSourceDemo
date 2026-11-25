@@ -65,8 +65,8 @@ export default class RecruitmentPage extends BasePage {
 
     await expect(this.recruitmentMenu).toBeVisible({ timeout: 60000 });
  
-await Promise.all([
-    this.page.waitForURL(/recruitment/, {
+ await Promise.all([
+     this.page.waitForURL(/recruitment/, {
         timeout: 30000
     }),
     this.recruitmentMenu.click({

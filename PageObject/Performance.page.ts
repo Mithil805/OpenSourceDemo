@@ -105,8 +105,8 @@ export default class PerformancePage extends BasePage {
 
   async selectFirstFilterOption(dropdown: Locator) {
     await expect(dropdown).toBeVisible({ timeout: 60000 });
-await dropdown.scrollIntoViewIfNeeded();
-await dropdown.click({ force: true });
+    await dropdown.scrollIntoViewIfNeeded();
+    await dropdown.click({ force: true });
     const option = this.dropdownOptions
       .filter({ hasNotText: /^(-- Select --|Select)$/i })
       .first();

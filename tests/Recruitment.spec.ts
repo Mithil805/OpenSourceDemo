@@ -16,6 +16,7 @@ test.describe("Recruitment", { tag: "@batch" }, () => {
       async ({ page }) => {
         test.setTimeout(180000);
         const recruitment = new RecruitmentPage(page);
+        
 
         await recruitment.selectCandidate("a");
         await recruitment.selectFirstFilterOption(recruitment.vacancyDropdown);

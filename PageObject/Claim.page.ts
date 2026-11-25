@@ -5,6 +5,7 @@ export default class ClaimPage extends BasePage {
   readonly claimMenu: Locator;
   readonly submitClaimLink: Locator;
   readonly myClaimsLink: Locator;
+  
   readonly assignClaimButton: Locator;
   readonly firstViewDetailsButton: Locator;
   readonly employeeNameInput: Locator;

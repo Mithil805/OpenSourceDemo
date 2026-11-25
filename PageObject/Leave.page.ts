@@ -10,6 +10,7 @@ export default class LeavePage extends BasePage {
   readonly showLeaveStatusFilter: Locator;
   readonly leaveTypeDropdown: Locator;
   readonly employeeNameInput: Locator;
+  
   readonly subUnitDropdown: Locator;
   readonly includePastEmployeesCheckbox: Locator;
   readonly includePastEmployeesToggle: Locator;

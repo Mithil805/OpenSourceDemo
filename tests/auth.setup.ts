@@ -12,6 +12,7 @@ setup("authenticate", async ({ page }) => {
   await page.locator("//button[@type= 'submit']").click();
 
   await expect(page).toHaveURL(/dashboard/);
+  
 
   await page.context().storageState({ path: authFile });
 });
