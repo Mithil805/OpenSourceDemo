@@ -22,44 +22,44 @@ test.describe("Time", { tag: "@batch" }, () => {
 test("Navigate My Timesheet periods and click Edit", async ({ page }) => {
   const time = new TimePage(page);
 
-  // Open My Timesheet
   await time.openMyTimesheetPage();
 
-  // Get initial period
   const initialPeriod = await time.getMyTimesheetPeriod();
 
-  console.log("Initial Period:", initialPeriod);
-
-  // Click Previous arrow
   await time.clickPreviousTimesheetPeriod();
 
-  console.log(
-    "Previous Period:",
-    await time.getMyTimesheetPeriod()
-  );
-
-  // Click Next arrow
   await time.clickNextTimesheetPeriod();
 
-  // Return to original period
   await expect.poll(
     async () => await time.getMyTimesheetPeriod(),
     { timeout: 30000 }
   ).toBe(initialPeriod);
 
-  // Click Edit
   await time.clickEditMyTimesheetButton();
 
-  // Verify Edit Timesheet page
-  await expect(time.editMyTimesheetHeading).toBeVisible({
-    timeout: 60000,
-  });
+  await expect(time.editMyTimesheetHeading).toBeVisible();
+});
 });
 
 
     // ==========================================
     // ATTENDANCE SCENARIOS
     // ==========================================
+
+    test(
+  "Open Attendance Configuration",
+  async ({ page }) => {
+    const time = new TimePage(page);
+
+    await page.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/time/configureAttendance"
+    );
+
+    await expect(time.attendanceConfigurationHeading).toBeVisible();
+    await page.locator(".oxd-switch-input").first().click();
+    await time.clickConfigurationSaveButton();
+  }
+);
 
     test(
       "Fill attendance punch form without submitting and view records",
@@ -120,18 +120,65 @@ test("Navigate My Timesheet periods and click Edit", async ({ page }) => {
         const employee = await time.clickFirstAttendanceListView();
 
         // Fill Employee Name
-    await time.employeeNameInput.fill("A8DCo 010Z");
+    await time.employeeNameInput.fill("ABDCo010z");
  
     // Verify Employee Name
     await expect(time.employeeNameInput).toHaveValue(employee);
       }
     );
+    
+
+    // ==========================================
+// CLICK ADD ROW - EDIT TIMESHEET
+// ==========================================
+
+test("Click Add Row in Edit Timesheet", async ({ page }) => {
+  const time = new TimePage(page);
+
+  await time.openMyTimesheet();
+
+  await time.clickEditMyTimesheetButton();
+
+  await time.clickAddTimesheetRow();
+});
+
+    // ==========================================
+// CLICK ADD BUTTON - ATTENDANCE RECORDS
+// ==========================================
+
+test(
+  "Click Add Button in Attendance Records",
+  async ({ page }) => {
+    const time = new TimePage(page);
+
+    await time.openEmployeeAttendanceRecords();
+
+    await time.clickAttendanceAdd();
+
+    await expect(
+      time.punchInHeading.or(time.punchOutHeading)
+    ).toBeVisible({
+      timeout: 60000,
+    });
+  }
+);
+
+
+    });
 
     test(
       "Edit attendance record",
       { tag: ["@attendance", "@regression"] },
       async ({ page }) => {
         const time = new TimePage(page);
+
+        await time.openEmployeeAttendanceRecords();
+
+        await time.clickFirstAttendanceRecordEdit();
+
+await time.saveAttendanceRecord("Updated By Automation");
+
+await time.verifySuccessToast();
 
         await time.openEmployeeAttendanceRecords();
 
@@ -148,10 +195,27 @@ test("Navigate My Timesheet periods and click Edit", async ({ page }) => {
         });
       }
     );
+    
 
     // ==========================================
     // EMPLOYEE TIMESHEET SCENARIOS
     // ==========================================
+    
+
+    test("Edit My Timesheet", async ({ page }) => {
+  const time = new TimePage(page);
+
+  await time.openEmployeeTimesheets();
+
+await time.clickEditMyTimesheetButton();
+
+await time.fillTimesheetDetails();
+
+await time.saveButton.click();
+
+await time.clickSubmitTimesheetButton();
+});
+
 
     test(
       "Select an employee and view their timesheet",
@@ -176,6 +240,25 @@ test("Navigate My Timesheet periods and click Edit", async ({ page }) => {
         await expect(time.employeeTimesheetHeading).toBeVisible();
       }
     );
+
+    test(
+  "Edit and save My Timesheet",
+  { tag: ["@timesheet", "@regression"] },
+  async ({ page }) => {
+    const time = new TimePage(page);
+
+    await time.openMyTimesheet();
+
+await time.clickEditMyTimesheetButton();
+
+const result = await time.enterAndSaveEmployeeTimesheet();
+
+    await time.verifySuccessToast();
+
+    expect(result.project).toBeTruthy();
+    expect(result.activity).toBeTruthy();
+  }
+);
 
     test(
       "Open pending timesheet from grid",
@@ -220,6 +303,7 @@ test("Navigate My Timesheet periods and click Edit", async ({ page }) => {
 
         await expect(time.myTimesheetHeading).toBeVisible({
           timeout: 60000,
+          
         });
         
 
@@ -246,10 +330,18 @@ test("Navigate My Timesheet periods and click Edit", async ({ page }) => {
         await expect(time.myTimesheetPeriodInput).toHaveValue(period);
 
         // Enter and save timesheet
-        const result = await time.enterAndSaveEmployeeTimesheet();
+await time.clickEditMyTimesheetButton();
 
-        expect(result.project).toBeTruthy();
-        expect(result.activity).toBeTruthy();
+const result = await time.enterAndSaveEmployeeTimesheet();
+
+await time.saveButton.click();
+
+await expect(
+    page.locator(".oxd-toast-content-text")
+).toBeVisible({ timeout: 10000 });
+
+expect(result.project).toBeTruthy();
+expect(result.activity).toBeTruthy();
 
         // Verify saved timesheet
         await expect(time.myTimesheetHeading).toBeVisible({
@@ -261,13 +353,7 @@ test("Navigate My Timesheet periods and click Edit", async ({ page }) => {
         });
 
         
+
+        
       }
     );
-
-    
-
-
-
-  });
-  
-});
