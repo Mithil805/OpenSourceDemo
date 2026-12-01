@@ -19,6 +19,7 @@ async function expectEmployeeName(
 }
 
 // Helper: Open PIM Employee List
+
 async function openPimList(pim: PIMPage) {
   await pim.goto(
     "https://opensource-demo.orangehrmlive.com/web/index.php/pim/viewPimModule"
