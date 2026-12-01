@@ -16,6 +16,7 @@ export default class AdminPage extends BasePage {
   readonly passwordInput: Locator;
   readonly confirmPasswordInput: Locator;
   readonly UserRoleOptions: Locator;
+  
   readonly StatusOptions: Locator;
 
   constructor(page: Page) {
