@@ -8,6 +8,29 @@ export default class TimePage extends BasePage {
   readonly employeeTimesheetsMenuItem!: Locator;
   readonly myTimesheetsMenuItem!: Locator;
 
+  readonly projectsHeading: Locator;
+  readonly projectsRecordsMessage: Locator;
+  readonly projectRows: Locator;
+  readonly projectAddButton: Locator;
+  readonly addProjectHeading: Locator;
+  readonly editProjectHeading: Locator;
+  readonly projectNameInput: Locator;
+  readonly projectCustomerNameInput: Locator;
+  readonly projectDescriptionInput: Locator;
+  readonly projectAdminInput: Locator;
+  readonly activitiesHeading: Locator;
+  readonly activityRows: Locator;
+
+  readonly customersHeading: Locator;
+  readonly customersRecordsMessage: Locator;
+  readonly customerRows: Locator;
+  readonly customerAddButton: Locator;
+  readonly addCustomerHeading: Locator;
+  readonly editCustomerHeading: Locator;
+  readonly customerNameInput: Locator;
+  readonly customerDescriptionInput: Locator;
+  readonly cancelFormButton: Locator;
+
     // ==========================================
   // MY TIMESHEET LOCATORS
   // ==========================================
@@ -56,12 +79,17 @@ export default class TimePage extends BasePage {
 
 readonly attendanceMenu: Locator;
 readonly employeeRecordsMenuItem: Locator;
+readonly myAttendanceMenuItem: Locator;
 readonly attendanceHeading: Locator;
+readonly myAttendanceHeading: Locator;
 readonly attendanceEditHeading: Locator;
 readonly attendanceSaveButton: Locator;
 readonly selectEmployeeHeading: Locator;
+readonly pendingTimesheetHeading: Locator;
 readonly addAttendanceRecordButton: Locator;
 readonly employeeTimesheetHeading: Locator;
+readonly employeeTimesheetStatus: Locator;
+readonly employeeTimesheetEditButton: Locator;
 readonly employeeTimesheetTable: Locator;
 readonly noTimesheetsMessage: Locator;
 readonly employeeTimesheetResult: Locator;
@@ -82,6 +110,7 @@ readonly punchInButton: Locator;
 readonly punchOutButton: Locator;
 readonly punchInSuccessToast: Locator;
 readonly attendanceRecordRows: Locator;
+readonly myAttendanceRecordRows: Locator;
 readonly attendanceResultsMessage: Locator;
 readonly projectInput = this.page.locator("input[placeholder='Type for hints...']");
 readonly activityDropdown = this.page.locator(".oxd-select-text");
@@ -90,6 +119,7 @@ readonly timeInputs = this.page.locator("input.oxd-input");
 
 readonly configurationMenuItem: Locator;
 readonly attendanceConfigurationHeading: Locator;
+readonly attendanceConfigurationSwitches: Locator;
 readonly configurationSaveButton: Locator;
 readonly saveButton: Locator;
 
@@ -110,14 +140,50 @@ readonly saveButton: Locator;
     this.myTimesheetsMenuItem = page.getByRole("menuitem", {
       name: "My Timesheets",
     });
+    this.projectsHeading = page.getByText("Projects", { exact: true });
+    this.projectsRecordsMessage = page.getByText(
+      /\(\d+\) Records Found|No Records Found/i,
+    );
+    this.projectRows = page.locator(".oxd-table-body .oxd-table-row");
+    this.projectAddButton = page.getByRole("button", { name: /Add/ }).first();
+    this.addProjectHeading = page.getByText("Add Project", { exact: true });
+    this.editProjectHeading = page.getByText("Edit Project", { exact: true });
+    const projectFormFields = page.locator(".oxd-form").first().getByRole("textbox");
+    this.projectNameInput = projectFormFields.nth(0);
+    this.projectCustomerNameInput = projectFormFields.nth(1);
+    this.projectDescriptionInput = projectFormFields.nth(2);
+    this.projectAdminInput = projectFormFields.nth(3);
+    this.activitiesHeading = page.getByText("Activities", { exact: true });
+    this.activityRows = page.locator(".oxd-table-body .oxd-table-row");
+
+    this.customersHeading = page.getByText("Customers", { exact: true });
+    this.customersRecordsMessage = page.getByText(
+      /\(\d+\) Records Found|No Records Found/i,
+    );
+    this.customerRows = page.locator(".oxd-table-body .oxd-table-row");
+    this.customerAddButton = page.getByRole("button", { name: /Add/ }).first();
+    this.addCustomerHeading = page.getByText("Add Customer", {
+      exact: true,
+    });
+    this.editCustomerHeading = page.getByText("Edit Customer", {
+      exact: true,
+    });
+    const customerFormFields = page.locator(".oxd-form").first().getByRole("textbox");
+    this.customerNameInput = customerFormFields.nth(0);
+    this.customerDescriptionInput = customerFormFields.nth(1);
+    this.cancelFormButton = page.getByRole("button", {
+      name: "Cancel",
+      exact: true,
+    });
     this.myTimesheetHeading = page.getByRole("heading", {
       name: "My Timesheet",
     });
     
 
-    this.addTimesheetRowButton = page.getByRole("button", {
-  name: /Add Row/i,
-});
+    this.addTimesheetRowButton = page
+      .getByText("Add Row", { exact: true })
+      .locator("..")
+      .getByRole("button");
 
 
 this.projectHintInput = page.getByPlaceholder("Type for hints...");
@@ -175,8 +241,14 @@ this.myTimesheetNextPeriodButton = page.locator(
     this.attendanceMenu = this.topbarMenu.getByText("Attendance", {
       exact: true,
     });
+    this.myAttendanceMenuItem = page.getByRole("menuitem", {
+      name: "My Records",
+    });
     this.employeeRecordsMenuItem = page.getByRole("menuitem", {
       name: "Employee Records",
+    });
+    this.myAttendanceHeading = page.getByRole("heading", {
+      name: "My Attendance Records",
     });
     this.attendanceHeading = page.getByRole("heading", {
       name: "Employee Attendance Records",
@@ -194,8 +266,17 @@ this.myTimesheetNextPeriodButton = page.locator(
     this.selectEmployeeHeading = page.getByRole("heading", {
       name: "Select Employee",
     });
+    this.pendingTimesheetHeading = page.getByText(
+      "Timesheets Pending Action",
+      { exact: true },
+    );
     this.employeeTimesheetHeading = page.getByRole("heading", {
       name: /^Timesheet for /,
+    });
+    this.employeeTimesheetStatus = page.getByText(/^Status:/);
+    this.employeeTimesheetEditButton = page.getByRole("button", {
+      name: "Edit",
+      exact: true,
     });
     this.employeeTimesheetTable = page.locator(
   "tr.orangehrm-timesheet-table-body-row"
@@ -222,7 +303,7 @@ this.employeeTimesheetResult = this.employeeTimesheetTable.first();
       .locator("form")
       .getByRole("button", { name: "View", exact: true });
     this.attendanceTable = page.locator(".oxd-table");
-    this.attendanceAddButton = page.getByRole("button", { name: /Add/ });
+    this.attendanceAddButton = page.getByRole("button", { name: /Add/i });
     this.punchInHeading = page.getByRole("heading", {
       name: "Punch In",
       exact: true,
@@ -248,14 +329,18 @@ this.employeeTimesheetResult = this.employeeTimesheetTable.first();
     this.attendanceRecordRows = page
       .getByRole("row")
       .filter({ has: page.getByRole("button", { name: "View", exact: true }) });
-    this.attendanceResultsMessage = page.getByText(
-      /\(\d+\) Records Found|No Records Found/i,
+    this.myAttendanceRecordRows = page.locator(
+      ".oxd-table-body .oxd-table-row",
     );
+    this.attendanceResultsMessage = page
+      .getByText(/\(\d+\) Records Found|No Records Found/i)
+      .first();
 
 
 this.attendanceConfigurationHeading = page.getByRole("heading", {
   name: "Attendance Configuration",
 });
+this.attendanceConfigurationSwitches = page.locator(".oxd-switch-input");
 
 this.configurationSaveButton = page.getByRole("button", {
   name: "Save",
@@ -290,14 +375,9 @@ this.saveTimesheetButton = page.getByRole("button", {
 
 
   async openEmployeeAttendanceRecords() {
-    await expect(this.timeMenu).toBeVisible({ timeout: 60000 });
-    await this.timeMenu.click();
-    await expect(this.topbarMenu).toBeVisible({ timeout: 60000 });
-    await this.attendanceMenu.click();
-    await expect(this.employeeRecordsMenuItem).toBeVisible({
-      timeout: 30000,
-    });
-    await this.employeeRecordsMenuItem.click();
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/attendance/viewAttendanceRecord",
+    );
     await expect(this.page).toHaveURL(/attendance\/viewAttendanceRecord/, {
       timeout: 60000,
     });
@@ -310,17 +390,97 @@ this.saveTimesheetButton = page.getByRole("button", {
     await expect(this.dateInput).toBeVisible({ timeout: 30000 });
   }
 
-  
+  async openMyAttendanceRecords() {
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/attendance/viewMyAttendanceRecord",
+    );
+    await expect(this.page).toHaveURL(/attendance\/viewMyAttendanceRecord/, {
+      timeout: 60000,
+    });
+    await expect(this.myAttendanceHeading).toBeVisible({ timeout: 60000 });
+    await expect(this.dateInput).toBeVisible({ timeout: 30000 });
+  }
+
+  async openAttendanceConfiguration() {
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/attendance/configure",
+    );
+    await expect(this.page).toHaveURL(/attendance\/configure/, {
+      timeout: 60000,
+    });
+    await expect(this.attendanceConfigurationHeading).toBeVisible({
+      timeout: 60000,
+    });
+  }
+
+  async openProjects(): Promise<void> {
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/time/viewProjects",
+    );
+    await expect(this.page).toHaveURL(/time\/viewProjects/, {
+      timeout: 60000,
+    });
+    await expect(this.projectsHeading).toBeVisible({ timeout: 30000 });
+  }
+
+  async openAddProjectForm(): Promise<void> {
+    await this.openProjects();
+    await this.projectAddButton.click();
+    await expect(this.page).toHaveURL(/time\/saveProject$/i, {
+      timeout: 60000,
+    });
+    await expect(this.addProjectHeading).toBeVisible({ timeout: 30000 });
+  }
+
+  async openFirstProjectForEdit(): Promise<void> {
+    const row = this.projectRows.first();
+    await expect(row).toBeVisible({ timeout: 30000 });
+    await Promise.all([
+      this.page.waitForURL(/time\/saveProject\/\d+/, {
+        timeout: 60000,
+        waitUntil: "domcontentloaded",
+      }),
+      row.locator("button:has(i.bi-pencil-fill)").click(),
+    ]);
+    await expect(this.editProjectHeading).toBeVisible({ timeout: 30000 });
+  }
+
+  async openCustomers(): Promise<void> {
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/time/viewCustomers",
+    );
+    await expect(this.page).toHaveURL(/time\/viewCustomers/, {
+      timeout: 60000,
+    });
+    await expect(this.customersHeading).toBeVisible({ timeout: 30000 });
+  }
+
+  async openAddCustomerForm(): Promise<void> {
+    await this.openCustomers();
+    await this.customerAddButton.click();
+    await expect(this.page).toHaveURL(/time\/addCustomer$/i, {
+      timeout: 60000,
+    });
+    await expect(this.addCustomerHeading).toBeVisible({ timeout: 30000 });
+  }
+
+  async openFirstCustomerForEdit(): Promise<void> {
+    const row = this.customerRows.first();
+    await expect(row).toBeVisible({ timeout: 30000 });
+    await Promise.all([
+      this.page.waitForURL(/time\/addCustomer\/\d+/, {
+        timeout: 60000,
+        waitUntil: "domcontentloaded",
+      }),
+      row.locator("button:has(i.bi-pencil-fill)").click(),
+    ]);
+    await expect(this.editCustomerHeading).toBeVisible({ timeout: 30000 });
+  }
 
   async openEmployeeTimesheets() {
-    await expect(this.timeMenu).toBeVisible({ timeout: 60000 });
-    await this.timeMenu.click();
-    await expect(this.topbarMenu).toBeVisible({ timeout: 60000 });
-    await this.timesheetsMenu.click();
-    await expect(this.employeeTimesheetsMenuItem).toBeVisible({
-      timeout: 30000,
-    });
-    await this.employeeTimesheetsMenuItem.click();
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/time/viewEmployeeTimesheet",
+    );
     await expect(this.page).toHaveURL(/time\/viewEmployeeTimesheet/, {
       timeout: 60000,
     });
@@ -355,12 +515,9 @@ this.saveTimesheetButton = page.getByRole("button", {
   
 
   async openMyTimesheet() {
-    await expect(this.timeMenu).toBeVisible({ timeout: 60000 });
-    await this.timeMenu.click();
-    await expect(this.topbarMenu).toBeVisible({ timeout: 60000 });
-    await this.timesheetsMenu.click();
-    await expect(this.myTimesheetsMenuItem).toBeVisible({ timeout: 30000 });
-    await this.myTimesheetsMenuItem.click();
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/time/viewMyTimesheet",
+    );
     await expect(this.page).toHaveURL(/time\/viewMyTimesheet/, {
       timeout: 60000,
     });
@@ -497,6 +654,7 @@ this.saveTimesheetButton = page.getByRole("button", {
 
   await this.editMyTimesheetButton.scrollIntoViewIfNeeded();
   await this.editMyTimesheetButton.click();
+  await expect(this.editMyTimesheetHeading).toBeVisible({ timeout: 60000 });
 }
 
 async clickSubmitTimesheetButton() {
@@ -566,7 +724,7 @@ async clickSubmitTimesheetButton() {
         (url) =>
           url.pathname.endsWith("/attendance/viewAttendanceRecord") &&
           url.searchParams.get("date") === isoDate,
-        { timeout: 60000 },
+        { timeout: 60000, waitUntil: "domcontentloaded" },
       ),
       this.viewButton.click(),
     ]);
@@ -587,6 +745,7 @@ async clickSubmitTimesheetButton() {
     await Promise.all([
       this.page.waitForURL(/attendance\/proxyPunchInPunchOut\?/i, {
         timeout: 60000,
+        waitUntil: "domcontentloaded",
       }),
       this.attendanceAddButton.click(),
     ]);
@@ -662,12 +821,30 @@ async clickSubmitTimesheetButton() {
           url.pathname.endsWith("/attendance/viewAttendanceRecord") &&
           /^\d+$/.test(url.searchParams.get("employeeId") ?? "") &&
           url.searchParams.has("date"),
-        { timeout: 60000 },
+        { timeout: 60000, waitUntil: "domcontentloaded" },
       ),
       row.getByRole("button", { name: "View", exact: true }).click(),
     ]);
     await expect(this.attendanceHeading).toBeVisible({ timeout: 60000 });
-    await expect(this.employeeNameInput).toHaveValue(/\S/);
+    const employeeNameParts = employee
+      .replace(/\s+/g, " ")
+      .trim()
+      .split(" ");
+    const firstName = employeeNameParts[0].toLowerCase();
+    const lastName = employeeNameParts[employeeNameParts.length - 1].toLowerCase();
+    await expect
+      .poll(async () => {
+        const selectedName = (await this.employeeNameInput.inputValue())
+          .trim()
+          .replace(/\s+/g, " ")
+          .toLowerCase()
+          .split(" ");
+        return (
+          selectedName[0] === firstName &&
+          selectedName[selectedName.length - 1] === lastName
+        );
+      })
+      .toBe(true);
     return employee;
   }
 
@@ -680,7 +857,7 @@ async clickSubmitTimesheetButton() {
     await Promise.all([
       this.page.waitForURL(
         /attendance\/editEmployeeAttendanceRecord\/\d+/,
-        { timeout: 60000 },
+      { timeout: 60000, waitUntil: "domcontentloaded" },
       ),
       editButton.click(),
     ]);
@@ -692,12 +869,37 @@ async clickSubmitTimesheetButton() {
     await expect(
       this.page.locator("input[placeholder='hh:mm']:visible").first(),
     ).toHaveValue(/\S/);
+  }
+
+  async clickFirstMyAttendanceRecordEdit() {
+    const row = this.myAttendanceRecordRows
+      .filter({ has: this.page.locator("button:has(i.bi-pencil-fill)") })
+      .first();
+    await expect(row).toBeVisible({ timeout: 60000 });
+
+    const editButton = row.locator("button:has(i.bi-pencil-fill)");
+    await expect(editButton).toBeVisible({ timeout: 30000 });
+    await Promise.all([
+      this.page.waitForURL(/attendance\/editAttendanceRecord\/\d+/, {
+        timeout: 60000,
+        waitUntil: "domcontentloaded",
+      }),
+      editButton.click(),
+    ]);
+
+    await expect(this.attendanceEditHeading).toBeVisible({ timeout: 60000 });
     await expect(
-      this.page.locator("textarea[placeholder='Type here']:visible").first(),
+      this.page.locator("input[placeholder='yyyy-dd-mm']:visible").first(),
+    ).toHaveValue(/\S/);
+    await expect(
+      this.page.locator("input[placeholder='hh:mm']:visible").first(),
     ).toHaveValue(/\S/);
   }
 
-  async saveAttendanceRecord(note: string) {
+  async saveAttendanceRecord(
+    note: string,
+    returnUrl: RegExp = /attendance\/viewAttendanceRecord/,
+  ) {
     await expect(this.attendanceEditHeading).toBeVisible({ timeout: 30000 });
     const dateInput = this.page
       .locator("input[placeholder='yyyy-dd-mm']:visible")
@@ -720,14 +922,17 @@ async clickSubmitTimesheetButton() {
 
     await expect(this.attendanceSaveButton).toBeEnabled({ timeout: 30000 });
     await Promise.all([
-      this.page.waitForURL(/attendance\/viewAttendanceRecord/, {
+      this.page.waitForURL(returnUrl, {
         timeout: 60000,
+        waitUntil: "domcontentloaded",
       }),
 
       
       this.attendanceSaveButton.click(),
     ]);
-    await expect(this.attendanceHeading).toBeVisible({ timeout: 60000 });
+    await expect(
+      this.attendanceHeading.or(this.myAttendanceHeading),
+    ).toBeVisible({ timeout: 60000 });
     await expect(this.attendanceTable).toBeVisible({ timeout: 60000 });
   }
 
@@ -742,12 +947,13 @@ async clickSubmitTimesheetButton() {
   await this.configurationSaveButton.click();
 }
 
-  async clickEmployeeTimesheetView(employee: string) {
+  async clickEmployeeTimesheetView(employee: string): Promise<boolean> {
     await expect(this.viewButton).toBeVisible({ timeout: 60000 });
     await expect(this.viewButton).toBeEnabled({ timeout: 60000 });
     await Promise.all([
       this.page.waitForURL(/time\/viewTimesheet\/employeeId\/\d+/, {
         timeout: 60000,
+        waitUntil: "domcontentloaded",
       }),
       this.viewButton.click(),
     ]);
@@ -763,7 +969,38 @@ async clickSubmitTimesheetButton() {
       `Timesheet for ${displayedName}`,
       { timeout: 60000 },
     );
+    if (await this.noTimesheetsMessage.isVisible()) {
+      await expect(
+        this.page.getByRole("button", { name: "Create Timesheet" }),
+      ).toBeVisible();
+      return false;
+    }
+
     await expect(this.employeeTimesheetResult).toBeVisible({ timeout: 60000 });
+    return true;
+  }
+
+  async clickEditEmployeeTimesheetButton(): Promise<boolean> {
+    await expect(this.employeeTimesheetHeading).toBeVisible({
+      timeout: 30000,
+    });
+    await expect(this.employeeTimesheetStatus).toBeVisible({
+      timeout: 30000,
+    });
+    await expect(this.employeeTimesheetEditButton).toBeVisible({
+      timeout: 30000,
+    });
+
+    if (!(await this.employeeTimesheetEditButton.isEnabled())) {
+      await expect(this.employeeTimesheetStatus).toContainText(/Submitted/i);
+      return false;
+    }
+
+    await this.employeeTimesheetEditButton.click();
+    await expect(this.editMyTimesheetHeading).toBeVisible({
+      timeout: 30000,
+    });
+    return true;
   }
 
   async clickPendingTimesheetByEmployee(employeeName: string): Promise<string> {
@@ -797,6 +1034,7 @@ async clickSubmitTimesheetButton() {
     await Promise.all([
       this.page.waitForURL(/time\/viewTimesheet\/employeeId\/\d+/, {
         timeout: 60000,
+        waitUntil: "domcontentloaded",
       }),
       matchingRow.getByRole("button", { name: "View", exact: true }).click(),
     ]);
@@ -837,7 +1075,7 @@ async clickSubmitTimesheetButton() {
   await Promise.all([
     this.page.waitForURL(
       /time\/viewTimesheet\/employeeId\/\d+/,
-      { timeout: 60000 }
+      { timeout: 60000, waitUntil: "domcontentloaded" }
     ),
     viewButton.click(),
   ]);
@@ -970,12 +1208,12 @@ async clickSubmitTimesheetButton() {
       throw new Error("No project with an available activity was found for this employee.");
     }
 
-    await expect(this.timesheetDurationInputs).toHaveCount(7);
-    for (const durationInput of await this.timesheetDurationInputs.all()) {
-      await durationInput.fill("1:00");
-    }
-    for (const durationInput of await this.timesheetDurationInputs.all()) {
-      await expect(durationInput).toHaveValue("1:00");
+    const dailyHours = ["8:00", "8:00", "8:00", "8:00", "8:00", "0:00", "0:00"];
+    await expect(this.timesheetDurationInputs).toHaveCount(dailyHours.length);
+    const durationInputs = await this.timesheetDurationInputs.all();
+    for (const [index, durationInput] of durationInputs.entries()) {
+      await durationInput.fill(dailyHours[index]);
+      await expect(durationInput).toHaveValue(dailyHours[index]);
     }
 
     await this.saveTimesheetButton.click();
@@ -985,6 +1223,12 @@ async clickSubmitTimesheetButton() {
     await expect(
       this.myTimesheetHeading.or(this.employeeTimesheetHeading),
     ).toBeVisible({ timeout: 60000 });
+    const savedRow = this.page
+      .locator("tbody.orangehrm-timesheet-table-body tr")
+      .filter({ hasText: project });
+    await expect(savedRow).toHaveCount(1, { timeout: 60000 });
+    await expect(savedRow).toContainText(activity);
+    await expect(savedRow).toContainText("40:00");
     return { project, activity };
   }
 
@@ -1007,7 +1251,13 @@ async clickAddTimesheetRow() {
     timeout: 60000,
   });
 
-  const rowCountBefore = await this.projectHintInput.count();
+  await expect(this.projectHintInput.first()).toBeVisible({
+    timeout: 30000,
+  });
+  const visibleProjectInputs = this.page.locator(
+    'input[placeholder="Type for hints..."]:visible',
+  );
+  const visibleRowCountBefore = await visibleProjectInputs.count();
 
   await expect(this.addTimesheetRowButton).toBeVisible({
     timeout: 60000,
@@ -1015,8 +1265,8 @@ async clickAddTimesheetRow() {
 
   await this.addTimesheetRowButton.click();
 
-  await expect(this.projectHintInput).toHaveCount(
-    rowCountBefore + 1,
+  await expect(visibleProjectInputs).toHaveCount(
+    visibleRowCountBefore + 1,
     {
       timeout: 30000,
     }

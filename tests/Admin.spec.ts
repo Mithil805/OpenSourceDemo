@@ -8,14 +8,8 @@ test.describe("Admin", { tag: "@batch" }, () => {
     const admin = new AdminPage(page);
 
     await admin.goto(
-      "https://opensource-demo.orangehrmlive.com/web/index.php/dashboard/index"
+      "https://opensource-demo.orangehrmlive.com/web/index.php/admin/viewSystemUsers"
     );
-
-    await expect(
-      page.locator("//a[contains(@href,'viewAdminModule')]")
-    ).toBeVisible({ timeout: 60000 });
-
-    await admin.clickAdminMenu();
     await admin.expectAdminPageOpened();
   });
 
@@ -38,30 +32,10 @@ test.describe("Admin", { tag: "@batch" }, () => {
         await expect(admin.UsernameSearchInput).toHaveValue("Admin");
 
         // Select User Role = Admin
-        const userRoleDropdown = page.locator(
-          "//label[normalize-space()='User Role']/following::div[contains(@class,'oxd-select-text')][1]"
-        );
-
-        await userRoleDropdown.waitFor({
-          state: "visible",
-          timeout: 15000,
-        });
-
-        await userRoleDropdown.click();
-
-        const adminOption = page.locator(
-          "//div[contains(@class,'oxd-select-option')][normalize-space()='Admin']"
-        );
-
-        await adminOption.waitFor({
-          state: "visible",
-          timeout: 15000,
-        });
-
-        await adminOption.click();
+        await admin.selectUserRole("Admin");
 
         // Verify User Role
-        await expect(userRoleDropdown).toHaveText("Admin");
+        await expect(admin.UserRoledropdownInput).toHaveText("Admin");
 
         // Employee Name
         const searchEmployee = await admin.EmployeeNameRole("a");

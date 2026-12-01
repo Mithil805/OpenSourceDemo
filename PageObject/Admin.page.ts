@@ -36,7 +36,10 @@ export default class AdminPage extends BasePage {
       "//label[normalize-space()='Status']/ancestor::div[contains(@class,'oxd-input-group')]//div[contains(concat(' ',normalize-space(@class),' '),' oxd-select-text ')]",
     );
 
-    this.SearchButton = page.getByRole("button", { name: "Search" });
+    this.SearchButton = page.getByRole("button", {
+      name: "Search",
+      exact: true,
+    });
     this.ResetButton = page.getByRole("button", { name: "Reset" });
     this.AddButton = page.getByRole("button", { name: /Add/ });
     this.saveButton = page.getByRole("button", { name: "Save" });
@@ -158,7 +161,10 @@ export default class AdminPage extends BasePage {
     await expect(this.AddButton).toBeVisible({ timeout: 60000 });
     await expect(this.AddButton).toBeEnabled({ timeout: 60000 });
     await Promise.all([
-      this.page.waitForURL(/admin\/saveSystemUser/, { timeout: 60000 }),
+      this.page.waitForURL(/admin\/saveSystemUser/, {
+        timeout: 60000,
+        waitUntil: "domcontentloaded",
+      }),
       this.AddButton.click(),
     ]);
   }
@@ -215,14 +221,12 @@ export default class AdminPage extends BasePage {
   ) {
     const userRow = this.page
       .locator(".oxd-table-card")
-      .filter({
-        has: this.page
-          .locator(".oxd-table-cell")
-          .nth(1)
-          .getByText(username, { exact: true }),
-      });
+      .filter({ hasText: username });
 
     await expect(userRow).toHaveCount(1, { timeout: 60000 });
+    await expect(userRow.locator(".oxd-table-cell").nth(1)).toHaveText(
+      username,
+    );
     await expect(userRow.locator(".oxd-table-cell").nth(2)).toHaveText(role);
     const employeeNameParts = employeeName.trim().split(/\s+/);
     const employeeCell = userRow.locator(".oxd-table-cell").nth(3);
@@ -258,8 +262,7 @@ export default class AdminPage extends BasePage {
 
     await expect(userRow).toBeVisible({ timeout: 60000 });
     await expect(editButton).toBeVisible({ timeout: 60000 });
-    await editButton.scrollIntoViewIfNeeded();
-await editButton.click({ force: true });
+    await editButton.click();
     await expect(this.page).toHaveURL(/admin\/saveSystemUser\/\d+/);
   }
 }

@@ -21,10 +21,10 @@ async function expectEmployeeName(
 // Helper: Open PIM Employee List
 async function openPimList(pim: PIMPage) {
   await pim.goto(
-    "https://opensource-demo.orangehrmlive.com/web/index.php/dashboard/index"
+    "https://opensource-demo.orangehrmlive.com/web/index.php/pim/viewPimModule"
   );
 
-  await pim.clickPIMMenu();
+  await expect(pim.employeeNameInput).toBeVisible({ timeout: 60000 });
 }
 
 test.describe("PIM", { tag: "@batch" }, () => {
@@ -77,9 +77,18 @@ test.describe("PIM", { tag: "@batch" }, () => {
         // 3. Select Supervisor
         // ---------------------------------------
 
-        const selectedSupervisor = searchEmployee.supervisorName
-          ? await pim.selectSupervisor(searchEmployee.supervisorName)
-          : await pim.selectFirstAvailableSupervisor();
+        let selectedSupervisor: string | null = null;
+        if (searchEmployee.supervisorName) {
+          selectedSupervisor = await pim.selectSupervisor(
+            searchEmployee.supervisorName,
+          );
+        }
+        if (!selectedSupervisor) {
+          selectedSupervisor = await pim.selectFirstAvailableSupervisor(
+            await pim.getDifferentEmployeeName(searchEmployee.employeeName),
+            selectedEmployee,
+          );
+        }
 
         if (!selectedSupervisor) {
           throw new Error(
@@ -388,13 +397,8 @@ test.describe("PIM", { tag: "@batch" }, () => {
           waitUntil: "domcontentloaded",
         });
 
-        await expect(
-          page.getByRole("heading", {
-            name: "Custom Fields",
-          })
-        ).toBeVisible({
-          timeout: 60000,
-        });
+        await expect(pim.bloodTypeDropdown).toBeVisible({ timeout: 60000 });
+        await expect(pim.testFieldInput).toBeVisible({ timeout: 60000 });
 
         // Verify Personal Details persisted
         await expect(pim.personalDetailsOtherIdInput).toHaveValue(
@@ -433,6 +437,58 @@ test.describe("PIM", { tag: "@batch" }, () => {
         );
 
       }
+    );
+
+    test(
+      "Open the Add Employee form and cancel without saving",
+      { tag: ["@add-employee-form", "@read-only"] },
+      async ({ page }) => {
+        const pim = new PIMPage(page);
+
+        await expect(pim.employeeRows.first()).toBeVisible({
+          timeout: 60000,
+        });
+        await pim.clickAddEmployee();
+        await pim.expectAddEmployeePageOpened();
+        await pim.cancelEmployeeButton.click();
+
+        await pim.expectEmployeeListOpened();
+        await expect(pim.employeeRows.first()).toBeVisible({
+          timeout: 60000,
+        });
+      },
+    );
+
+    test(
+      "Open an employee Personal Details page without saving changes",
+      { tag: ["@employee-details", "@read-only"] },
+      async ({ page }) => {
+        const pim = new PIMPage(page);
+
+        await expect(pim.employeeRows.first()).toBeVisible({
+          timeout: 60000,
+        });
+        await pim.employeeRows
+          .first()
+          .getByRole("button")
+          .first()
+          .click();
+
+        await expect(page).toHaveURL(
+          /pim\/viewPersonalDetails\/empNumber\/\d+$/,
+        );
+        await expect(
+          page.getByText("Personal Details", { exact: true }).first(),
+        ).toBeVisible({ timeout: 60000 });
+        await expect(page.locator('input[name="firstName"]')).toBeVisible();
+        await expect(page.locator('input[name="lastName"]')).toBeVisible();
+        await expect(
+          page.getByText("Contact Details", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByText("Emergency Contacts", { exact: true }),
+        ).toBeVisible();
+      },
     );
 
   });

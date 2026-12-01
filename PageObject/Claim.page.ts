@@ -19,6 +19,9 @@ export default class ClaimPage extends BasePage {
   readonly searchButton: Locator;
   readonly resetButton: Locator;
   readonly resultsMessage: Locator;
+  readonly eventNameInput: Locator;
+  readonly expenseTypeNameInput: Locator;
+  readonly cancelButton: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -57,25 +60,22 @@ export default class ClaimPage extends BasePage {
     this.resultsMessage = page
       .locator(".oxd-text--span")
       .filter({ hasText: /Records Found|No Records Found/i });
+    this.eventNameInput = page.locator(
+      "//label[normalize-space()='Event Name']/following::input[1]",
+    );
+    this.expenseTypeNameInput = page.locator(
+      "//label[normalize-space()='Name']/following::input[1]",
+    );
+    this.cancelButton = page.getByRole("button", {
+      name: "Cancel",
+      exact: true,
+    });
   }
 
-  async loginAndOpenClaim(username = "Admin", password = "admin123") {
+  async openClaim() {
     await this.goto(
-      "https://opensource-demo.orangehrmlive.com/web/index.php/auth/login",
+      "https://opensource-demo.orangehrmlive.com/web/index.php/claim/viewClaimModule",
     );
-    await this.fillInput(
-      this.page.getByRole("textbox", { name: "Username" }),
-      username,
-    );
-    await this.fillInput(
-      this.page.getByRole("textbox", { name: "Password" }),
-      password,
-    );
-    await this.page.getByRole("button", { name: "Login" }).click();
-    await expect(this.page).toHaveURL(/dashboard/);
-
-    await expect(this.claimMenu).toBeVisible({ timeout: 60000 });
-    await this.claimMenu.click();
     await expect(this.employeeNameInput).toBeVisible({ timeout: 30000 });
   }
 
@@ -153,15 +153,18 @@ export default class ClaimPage extends BasePage {
   }
 
   async openSubmitClaim() {
-    await this.submitClaimLink.click();
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/claim/submitClaim",
+    );
     await expect(
       this.page.getByRole("heading", { name: "Create Claim Request" }),
     ).toBeVisible({ timeout: 30000 });
   }
 
   async openMyClaims() {
-    await expect(this.myClaimsLink).toBeVisible({ timeout: 30000 });
-    await this.myClaimsLink.press("Enter");
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/claim/viewClaim",
+    );
     await expect(this.page).toHaveURL(/\/claim\/viewClaim$/);
     await expect(
       this.page.getByRole("heading", { name: "My Claims" }),
@@ -188,6 +191,66 @@ export default class ClaimPage extends BasePage {
       this.page.getByRole("heading", { name: "Expenses" }),
     ).toBeVisible();
     await expect(this.page.getByRole("button", { name: "Back" })).toBeVisible();
+  }
+
+  async openEvents(): Promise<void> {
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/claim/viewEvents",
+    );
+    await expect(
+      this.page.getByRole("heading", { name: "Events", exact: true }),
+    ).toBeVisible({ timeout: 60000 });
+    await expect(this.resultsMessage).toBeVisible({ timeout: 30000 });
+  }
+
+  async openAddEvent(): Promise<void> {
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/claim/saveEvents",
+    );
+    await expect(
+      this.page.getByRole("heading", { name: "Add Event", exact: true }),
+    ).toBeVisible({ timeout: 60000 });
+    await expect(this.eventNameInput).toBeVisible();
+  }
+
+  async openEditEvent(): Promise<void> {
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/claim/saveEvents/2",
+    );
+    await expect(
+      this.page.getByRole("heading", { name: "Edit Event", exact: true }),
+    ).toBeVisible({ timeout: 60000 });
+    await expect(this.eventNameInput).toBeVisible();
+  }
+
+  async openExpenseTypes(): Promise<void> {
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/claim/viewExpense",
+    );
+    await expect(
+      this.page.getByRole("heading", { name: "Expense Types", exact: true }),
+    ).toBeVisible({ timeout: 60000 });
+    await expect(this.resultsMessage).toBeVisible({ timeout: 30000 });
+  }
+
+  async openAddExpenseType(): Promise<void> {
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/claim/saveExpense",
+    );
+    await expect(
+      this.page.getByRole("heading", { name: "Add Expense Type", exact: true }),
+    ).toBeVisible({ timeout: 60000 });
+    await expect(this.expenseTypeNameInput).toBeVisible();
+  }
+
+  async openEditExpenseType(): Promise<void> {
+    await this.goto(
+      "https://opensource-demo.orangehrmlive.com/web/index.php/claim/saveExpense/2",
+    );
+    await expect(
+      this.page.getByRole("heading", { name: "Edit Expense Type", exact: true }),
+    ).toBeVisible({ timeout: 60000 });
+    await expect(this.expenseTypeNameInput).toBeVisible();
   }
 
   private async selectFilterOption(dropdown: Locator, value: string) {

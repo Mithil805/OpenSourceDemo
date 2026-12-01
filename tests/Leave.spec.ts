@@ -10,10 +10,8 @@ async function expectEmployeeName(input: Locator, expected: string) {
 
 test.describe("Leave", { tag: "@batch" }, () => {
   test.beforeEach(async ({ page }) => {
+    test.setTimeout(120000);
     const leave = new LeavePage(page);
-    await leave.goto(
-      "https://opensource-demo.orangehrmlive.com/web/index.php/dashboard/index",
-    );
     await leave.openLeaveList();
     await expect(leave.employeeNameInput).toBeVisible();
   });
@@ -57,6 +55,42 @@ test.describe("Leave", { tag: "@batch" }, () => {
         await expect(leave.leaveTypeDropdown).toContainText(leaveType);
         await expect(leave.subUnitDropdown).toContainText(subUnit);
         await expect(leave.includePastEmployeesCheckbox).toBeChecked();
+      },
+    );
+
+    test(
+      "Open Assign Leave form without assigning leave",
+      { tag: ["@assign", "@smoke"] },
+      async ({ page }) => {
+        test.setTimeout(180000);
+        const leave = new LeavePage(page);
+
+        await leave.openAssignLeave();
+        await expect(leave.assignFromDateInput).toBeVisible();
+        await expect(leave.assignToDateInput).toBeVisible();
+        await expect(leave.assignCommentsInput).toBeVisible();
+        await expect(leave.assignButton).toBeVisible();
+      },
+    );
+
+    test(
+      "Inspect Work Week and Leave Type forms without saving",
+      { tag: ["@configuration", "@smoke"] },
+      async ({ page }) => {
+        test.setTimeout(180000);
+        const leave = new LeavePage(page);
+
+        await leave.openWorkWeek();
+        await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+
+        await leave.openLeaveTypes();
+        await leave.openAddLeaveType();
+        await leave.cancelButton.click();
+        await expect(page).toHaveURL(/leave\/leaveTypeList/);
+
+        await leave.openFirstLeaveTypeForEdit();
+        await leave.cancelButton.click();
+        await expect(page).toHaveURL(/leave\/leaveTypeList/);
       },
     );
   });

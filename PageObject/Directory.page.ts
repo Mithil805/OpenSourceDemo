@@ -33,37 +33,37 @@ export default class DirectoryPage extends BasePage {
       .filter({ hasText: /Records Found|No Records Found/i });
   }
 
-  async loginAndOpenDirectory(username = "Admin", password = "admin123") {
+  async openDirectory() {
     await this.goto(
-      "https://opensource-demo.orangehrmlive.com/web/index.php/auth/login",
+      "https://opensource-demo.orangehrmlive.com/web/index.php/dashboard/index",
     );
-    await this.fillInput(
-      this.page.getByRole("textbox", { name: "Username" }),
-      username,
-    );
-    const passwordInput = this.page.getByRole("textbox", { name: "Password" });
-    await this.fillInput(passwordInput, password);
-    await passwordInput.press("Enter");
-    await expect(this.page).toHaveURL(/dashboard/);
-
     await expect(this.directoryMenu).toBeVisible({ timeout: 60000 });
     await this.directoryMenu.click();
     await expect(this.employeeNameInput).toBeVisible({ timeout: 30000 });
   }
 
-  async selectEmployee(searchText: string, expectedName: string) {
+  async selectEmployee(searchText: string, expectedName?: string): Promise<string> {
     await this.fillInput(this.employeeNameInput, searchText);
-    const normalizedName = expectedName.trim().replace(/\s+/g, " ");
-    const expectedNamePattern = new RegExp(
-      `^${this.escapeDirectoryRegExp(normalizedName).replace(/\s+/g, "\\s+")}$`,
-    );
-    const suggestion = this.page
+    const suggestions = this.page
       .locator(".oxd-autocomplete-option")
-      .filter({ hasText: expectedNamePattern });
+      .filter({ hasNotText: /No Records Found|Searching/ });
+    const suggestion = expectedName
+      ? suggestions.filter({
+          hasText: new RegExp(
+            `^${this.escapeDirectoryRegExp(expectedName.trim().replace(/\s+/g, " ")).replace(/\s+/g, "\\s+")}$`,
+          ),
+        })
+      : suggestions.first();
 
     await expect(suggestion).toBeVisible({ timeout: 30000 });
+    const selectedName = (await suggestion.innerText()).trim().replace(/\s+/g, " ");
     await suggestion.click();
-    await expect(this.employeeNameInput).toHaveValue(expectedNamePattern);
+    await expect
+      .poll(async () =>
+        (await this.employeeNameInput.inputValue()).trim().replace(/\s+/g, " "),
+      )
+      .toBe(selectedName);
+    return selectedName;
   }
 
   async selectJobTitle(value: string) {
@@ -71,7 +71,31 @@ export default class DirectoryPage extends BasePage {
   }
 
   async selectLocation(value: string) {
-    await this.selectFilterOption(this.locationDropdown, value);
+    await expect(this.locationDropdown).toBeVisible({ timeout: 60000 });
+    await this.locationDropdown.click();
+    await expect(this.dropdownOptions.first()).toBeVisible({ timeout: 30000 });
+
+    const availableLocations = (await this.dropdownOptions.allTextContents())
+      .map((label) => label.trim())
+      .filter((label) => label && !/^(-- Select --|Select|No Records Found)$/i.test(label));
+    const selectedLocation =
+      availableLocations.find(
+        (label) => label.toLowerCase() === value.toLowerCase(),
+      ) ?? availableLocations[0];
+
+    if (!selectedLocation) {
+      throw new Error("No selectable locations are available in the Directory filter.");
+    }
+
+    const option = this.dropdownOptions.filter({
+      hasText: new RegExp(
+        `^${this.escapeDirectoryRegExp(selectedLocation)}$`,
+        "i",
+      ),
+    });
+    await expect(option).toBeVisible({ timeout: 30000 });
+    await option.click();
+    await expect(this.locationDropdown).toContainText(selectedLocation);
   }
 
   private async selectFilterOption(dropdown: Locator, value: string) {

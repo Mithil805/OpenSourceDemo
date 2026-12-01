@@ -156,22 +156,74 @@ export default class PIMPage extends BasePage {
   }
 
   async selectEmployee(searchText: string): Promise<string> {
-    await this.fillInput(this.employeeNameInput, searchText);
-    await expect(
-      this.page.getByRole("option", { name: /Searching/ }),
-    ).toBeHidden({ timeout: 15000 });
+    const normalize = (value: string) => value.replace(/\s+/g, " ").trim();
+    const normalizedName = normalize(searchText);
+    const nameParts = normalizedName.split(" ");
+    const searchTerms = [
+      normalizedName,
+      nameParts[0],
+      nameParts[nameParts.length - 1],
+    ].filter((term, index, terms) => term && terms.indexOf(term) === index);
+    const optionItems = this.page.locator(".oxd-autocomplete-option");
+    const suggestions = optionItems.filter({
+      hasNotText: /No Records Found|Searching/,
+    });
 
-    const suggestion = this.page
-      .getByRole("listbox")
-      .getByRole("option")
-      .filter({ hasNotText: /No Records Found|Searching/ })
-      .first();
-    await expect(suggestion).toBeVisible({ timeout: 20000 });
-    await suggestion.click();
+    for (const term of searchTerms) {
+      const searchResponse = this.page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname.endsWith("/api/v2/pim/employees") &&
+          response.request().method() === "GET",
+        { timeout: 60000 },
+      );
+      await this.fillInput(this.employeeNameInput, term);
+      const response = await searchResponse;
+      expect(
+        response.ok(),
+        `Employee autocomplete failed: ${response.status()}`,
+      ).toBe(true);
 
-    const selectedEmployee = await this.employeeNameInput.inputValue();
-    expect(selectedEmployee.trim()).not.toBe("");
-    return selectedEmployee;
+      await expect
+        .poll(
+          async () =>
+            (await suggestions.count()) > 0 ||
+            (await optionItems.filter({ hasText: /No Records Found/ }).count()) >
+              0,
+          { timeout: 20000 },
+        )
+        .toBe(true);
+
+      const suggestionTexts = (await suggestions.allTextContents()).map(normalize);
+      const suggestionIndex = suggestionTexts.findIndex((suggestion) => {
+        const normalizedSuggestion = suggestion.toLowerCase();
+        return (
+          normalizedSuggestion.includes(nameParts[0].toLowerCase()) &&
+          normalizedSuggestion.includes(
+            nameParts[nameParts.length - 1].toLowerCase(),
+          )
+        );
+      });
+      if (suggestionIndex < 0) {
+        continue;
+      }
+
+      await suggestions.nth(suggestionIndex).click();
+      const selectedEmployee = normalize(
+        await this.employeeNameInput.inputValue(),
+      );
+      expect(selectedEmployee).not.toBe("");
+      expect(selectedEmployee.toLowerCase()).toContain(
+        nameParts[0].toLowerCase(),
+      );
+      expect(selectedEmployee.toLowerCase()).toContain(
+        nameParts[nameParts.length - 1].toLowerCase(),
+      );
+      return selectedEmployee;
+    }
+
+    throw new Error(
+      `No autocomplete result matched employee "${normalizedName}".`,
+    );
   }
 
   async fillEmployeeId(employeeId: string) {
@@ -211,6 +263,29 @@ export default class PIMPage extends BasePage {
     expect(employeeId).not.toBe("");
     expect(employeeName).not.toBe("");
     return { employeeName, employeeId };
+  }
+
+  async getDifferentEmployeeName(excludedName: string): Promise<string> {
+    const normalize = (value: string) => value.replace(/\s+/g, " ").trim();
+    const excluded = normalize(excludedName);
+    await expect
+      .poll(async () => this.employeeRows.count(), { timeout: 60000 })
+      .toBeGreaterThan(0);
+
+    const rowCount = await this.employeeRows.count();
+    for (let index = 0; index < rowCount; index += 1) {
+      const cells = this.employeeRows.nth(index).locator(".oxd-table-cell");
+      const firstAndMiddleName = await cells.nth(2).innerText();
+      const lastName = await cells.nth(3).innerText();
+      const employeeName = normalize(`${firstAndMiddleName} ${lastName}`);
+      if (employeeName && employeeName !== excluded) {
+        return employeeName;
+      }
+    }
+
+    throw new Error(
+      `No employee other than "${excludedName}" is available to use as a supervisor.`,
+    );
   }
 
   async getEmployeeWithMostSearchDetails(): Promise<{
@@ -293,34 +368,84 @@ export default class PIMPage extends BasePage {
     return optionText;
   }
 
-  async selectFirstAvailableSupervisor(searchText = "a"): Promise<string> {
-    const supervisorSearchResponse = this.page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname.endsWith("/api/v2/pim/employees") &&
-        response.request().method() === "GET",
-      { timeout: 60000 },
+  async selectFirstAvailableSupervisor(
+    searchText = "a",
+    excludedName = "",
+  ): Promise<string> {
+    const normalizedSearch = searchText.replace(/\s+/g, " ").trim();
+    const searchTerms = [
+      normalizedSearch,
+      ...normalizedSearch.split(" ").filter((part) => part.length > 1),
+    ].filter((term, index, terms) => term && terms.indexOf(term) === index);
+    const optionItems = this.page.locator(".oxd-autocomplete-option");
+    const suggestions = optionItems.filter({
+      hasNotText: /No Records Found|Searching/,
+    });
+    const normalize = (value: string) => value.replace(/\s+/g, " ").trim();
+
+    for (const term of searchTerms) {
+      const supervisorSearchResponse = this.page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname.endsWith("/api/v2/pim/employees") &&
+          response.request().method() === "GET",
+        { timeout: 60000 },
+      );
+      await this.fillInput(this.supervisorNameInput, term);
+      await expect(
+        this.page.getByRole("option", { name: /Searching/ }),
+      ).toBeHidden({ timeout: 20000 });
+      const response = await supervisorSearchResponse;
+      expect(
+        response.ok(),
+        `Supervisor search failed: ${response.status()}`,
+      ).toBe(true);
+
+      await expect
+        .poll(
+          async () =>
+            (await suggestions.count()) > 0 ||
+            (await optionItems.filter({ hasText: /No Records Found/ }).count()) >
+              0,
+          { timeout: 20000 },
+        )
+        .toBe(true);
+
+      const suggestionTexts = (await suggestions.allTextContents()).map(normalize);
+      const desiredIndex = suggestionTexts.findIndex(
+        (name) => name.toLowerCase() === normalizedSearch.toLowerCase(),
+      );
+      const availableIndex =
+        desiredIndex >= 0
+          ? desiredIndex
+          : suggestionTexts.findIndex(
+              (name) =>
+                name &&
+                (!excludedName ||
+                  name.toLowerCase() !== normalize(excludedName).toLowerCase()),
+            );
+      if (availableIndex < 0) {
+        continue;
+      }
+
+      const suggestion = suggestions.nth(availableIndex);
+      await expect(suggestion).toBeVisible({ timeout: 20000 });
+      await suggestion.click();
+
+      const selectedSupervisor = normalize(
+        await this.supervisorNameInput.inputValue(),
+      );
+      expect(selectedSupervisor).not.toBe("");
+      if (excludedName) {
+        expect(selectedSupervisor.toLowerCase()).not.toBe(
+          normalize(excludedName).toLowerCase(),
+        );
+      }
+      return selectedSupervisor;
+    }
+
+    throw new Error(
+      `No available supervisor suggestion matched "${normalizedSearch}".`,
     );
-    await this.fillInput(this.supervisorNameInput, searchText);
-    await expect(
-      this.page.getByRole("option", { name: /Searching/ }),
-    ).toBeHidden({ timeout: 20000 });
-    const response = await supervisorSearchResponse;
-    expect(
-      response.ok(),
-      `Supervisor search failed: ${response.status()}`,
-    ).toBe(true);
-
-    const suggestions = this.page
-      .locator(".oxd-autocomplete-option")
-      .filter({ hasNotText: /No Records Found|Searching/ });
-    await expect(suggestions.first()).toBeVisible({ timeout: 30000 });
-    await suggestions.first().click();
-
-    const selectedSupervisor = (
-      await this.supervisorNameInput.inputValue()
-    ).trim();
-    expect(selectedSupervisor).not.toBe("");
-    return selectedSupervisor;
   }
 
   async selectEmploymentStatus(status: string) {
@@ -343,55 +468,72 @@ export default class PIMPage extends BasePage {
     searchText: string,
     supervisorName?: string,
   ): Promise<string | null> {
-    const supervisorSearchResponse = this.page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname.endsWith("/api/v2/pim/employees") &&
-        response.request().method() === "GET",
-      { timeout: 60000 },
-    );
-    await this.fillInput(this.supervisorNameInput, searchText);
-    await expect(
-      this.page.getByRole("option", { name: /Searching/ }),
-    ).toBeHidden({ timeout: 15000 });
-    const response = await supervisorSearchResponse;
-    expect(
-      response.ok(),
-      `Supervisor search failed: ${response.status()}`,
-    ).toBe(true);
+    const normalize = (value: string) => value.replace(/\s+/g, " ").trim();
+    const expectedName = normalize(supervisorName || searchText);
+    const nameParts = expectedName.split(" ");
+    const searchTerms = [
+      normalize(searchText),
+      nameParts[0],
+      nameParts[nameParts.length - 1],
+    ].filter((term, index, terms) => term && terms.indexOf(term) === index);
+    const optionItems = this.page.locator(".oxd-autocomplete-option");
+    const suggestions = optionItems.filter({
+      hasNotText: /No Records Found|Searching/,
+    });
 
-    const suggestions = this.page
-      .locator(".oxd-autocomplete-option")
-      .filter({ hasNotText: /No Records Found|Searching/ });
-    await expect
-      .poll(async () => this.page.locator(".oxd-autocomplete-option").count(), {
-        timeout: 20000,
-      })
-      .toBeGreaterThan(0);
-    const suggestion = supervisorName
-      ? suggestions.filter({
-          hasText: new RegExp(
-            `^${this.escapePimRegExp(supervisorName).replace(/\s+/g, "\\s+")}$`,
-            "i",
-          ),
-        })
-      : suggestions.first();
-
-    if ((await suggestion.count()) === 0) {
-      return null;
-    }
-
-    await expect(suggestion).toBeVisible({ timeout: 20000 });
-    await suggestion.click();
-
-    const selectedSupervisor = await this.supervisorNameInput.inputValue();
-    if (supervisorName) {
-      expect(selectedSupervisor.replace(/\s+/g, " ").trim()).toBe(
-        supervisorName.replace(/\s+/g, " ").trim(),
+    for (const term of searchTerms) {
+      const supervisorSearchResponse = this.page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname.endsWith("/api/v2/pim/employees") &&
+          response.request().method() === "GET",
+        { timeout: 60000 },
       );
-    } else {
-      expect(selectedSupervisor).not.toBe(searchText);
+      await this.fillInput(this.supervisorNameInput, term);
+      const response = await supervisorSearchResponse;
+      expect(
+        response.ok(),
+        `Supervisor search failed: ${response.status()}`,
+      ).toBe(true);
+
+      await expect
+        .poll(
+          async () =>
+            (await suggestions.count()) > 0 ||
+            (await optionItems.filter({ hasText: /No Records Found/ }).count()) >
+              0,
+          { timeout: 20000 },
+        )
+        .toBe(true);
+
+      const suggestionTexts = (await suggestions.allTextContents()).map(normalize);
+      const suggestionIndex = suggestionTexts.findIndex((suggestion) => {
+        const normalizedSuggestion = suggestion.toLowerCase();
+        return (
+          normalizedSuggestion.includes(nameParts[0].toLowerCase()) &&
+          normalizedSuggestion.includes(
+            nameParts[nameParts.length - 1].toLowerCase(),
+          )
+        );
+      });
+      if (suggestionIndex < 0) {
+        continue;
+      }
+
+      await suggestions.nth(suggestionIndex).click();
+      const selectedSupervisor = normalize(
+        await this.supervisorNameInput.inputValue(),
+      );
+      expect(selectedSupervisor).not.toBe("");
+      expect(selectedSupervisor.toLowerCase()).toContain(
+        nameParts[0].toLowerCase(),
+      );
+      expect(selectedSupervisor.toLowerCase()).toContain(
+        nameParts[nameParts.length - 1].toLowerCase(),
+      );
+      return selectedSupervisor;
     }
-    return selectedSupervisor;
+
+    return null;
   }
 
   async selectJobTitle(jobTitle: string) {
@@ -428,9 +570,11 @@ export default class PIMPage extends BasePage {
 
     await this.searchButton.click();
     const response = await searchResponse;
-    expect(response.ok(), `Employee search failed: ${response.status()}`).toBe(
-      true,
-    );
+    const responseDetails = response.ok() ? "" : await response.text();
+    expect(
+      response.ok(),
+      `Employee search failed: ${response.status()} ${responseDetails}`,
+    ).toBe(true);
   }
 
   async expectEmployeeInResults(
@@ -507,7 +651,10 @@ export default class PIMPage extends BasePage {
     await expect(this.addButton).toBeVisible({ timeout: 60000 });
     await expect(this.addButton).toBeEnabled({ timeout: 60000 });
     await Promise.all([
-      this.page.waitForURL(/pim\/addEmployee/, { timeout: 60000 }),
+      this.page.waitForURL(/pim\/addEmployee/, {
+        timeout: 60000,
+        waitUntil: "domcontentloaded",
+      }),
       this.addButton.click(),
     ]);
     await this.expectAddEmployeePageOpened();
@@ -652,7 +799,6 @@ export default class PIMPage extends BasePage {
         const url = new URL(response.url());
         return (
           url.pathname.includes("/api/v2/pim/employees/") &&
-          url.pathname.endsWith("/personal-details") &&
           response.request().method() !== "GET"
         );
       },
@@ -667,9 +813,8 @@ export default class PIMPage extends BasePage {
   }
 
   async fillCustomFields(testFieldValue: string): Promise<string> {
-    await expect(
-      this.page.getByRole("heading", { name: "Custom Fields" }),
-    ).toBeVisible({ timeout: 60000 });
+    await expect(this.bloodTypeDropdown).toBeVisible({ timeout: 60000 });
+    await expect(this.testFieldInput).toBeVisible({ timeout: 60000 });
 
     const bloodType = await this.selectFirstAvailableDropdownOption(
       this.bloodTypeDropdown,

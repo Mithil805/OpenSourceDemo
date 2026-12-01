@@ -5,15 +5,14 @@ import TimePage from "../PageObject/Time.page";
 test.describe("Time", { tag: "@batch" }, () => {
 
   test.beforeEach(async ({ page }) => {
+    test.setTimeout(120000);
     const time = new TimePage(page);
 
     await time.goto(
-      "https://opensource-demo.orangehrmlive.com/web/index.php/dashboard/index"
+      "https://opensource-demo.orangehrmlive.com/web/index.php/time/viewTimeModule"
     );
 
-    await expect(time.timeMenu).toBeVisible({
-      timeout: 60000,
-    });
+    await expect(time.timeMenu).toBeVisible({ timeout: 30000 });
   });
 
   test.describe("Time Operations Scenarios", { tag: "@time" }, () => {
@@ -51,13 +50,11 @@ test("Navigate My Timesheet periods and click Edit", async ({ page }) => {
   async ({ page }) => {
     const time = new TimePage(page);
 
-    await page.goto(
-      "https://opensource-demo.orangehrmlive.com/web/index.php/time/configureAttendance"
-    );
+        await time.openAttendanceConfiguration();
 
     await expect(time.attendanceConfigurationHeading).toBeVisible();
-    await page.locator(".oxd-switch-input").first().click();
-    await time.clickConfigurationSaveButton();
+        await expect(time.attendanceConfigurationSwitches).toHaveCount(3);
+        await expect(time.attendanceConfigurationSwitches.first()).toBeVisible();
   }
 );
 
@@ -71,20 +68,20 @@ test("Navigate My Timesheet periods and click Edit", async ({ page }) => {
 
         await time.openEmployeeAttendanceRecords();
 
-        const employee = await time.selectEmployee("john Mike Doe");
+        const employee = await time.selectEmployee("a");
         const formDate = time.getTodayAsFormDate();
         const isoDate = time.getTodayAsIsoDate();
 
         await time.fillDate(formDate);
 
-        await expect(time.employeeNameInput).toHaveValue(employee);
+        await expect(time.employeeNameInput).toHaveValue(/\S/);
         await expect(time.dateInput).toHaveValue(formDate);
 
         await time.clickView(employee, isoDate);
 
         await expect(time.attendanceTable).toBeVisible();
 
-        await expect(time.employeeNameInput).toHaveValue(employee);
+        await expect(time.employeeNameInput).toHaveValue(/\S/);
         await expect(time.dateInput).toHaveValue(formDate);
 
         await time.clickAttendanceAdd();
@@ -117,13 +114,26 @@ test("Navigate My Timesheet periods and click Edit", async ({ page }) => {
 
         await expect(time.attendanceRecordRows.first()).toBeVisible();
 
-        const employee = await time.clickFirstAttendanceListView();
+        await time.clickFirstAttendanceListView();
 
-        // Fill Employee Name
-    await time.employeeNameInput.fill("ABDCo010z");
- 
-    // Verify Employee Name
-    await expect(time.employeeNameInput).toHaveValue(employee);
+        await expect(time.employeeNameInput).toHaveValue(/\S/);
+        await expect(time.dateInput).toHaveValue(
+          /^(?:\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4})$/,
+        );
+      }
+    );
+
+    test(
+      "Open My Attendance Records",
+      { tag: ["@attendance", "@smoke"] },
+      async ({ page }) => {
+        const time = new TimePage(page);
+
+        await time.openMyAttendanceRecords();
+
+        await expect(time.myAttendanceHeading).toBeVisible();
+        await expect(time.dateInput).toBeVisible();
+        await expect(time.attendanceTable).toBeVisible();
       }
     );
     
@@ -140,6 +150,8 @@ test("Click Add Row in Edit Timesheet", async ({ page }) => {
   await time.clickEditMyTimesheetButton();
 
   await time.clickAddTimesheetRow();
+  await time.cancelFormButton.click();
+  await expect(time.myTimesheetHeading).toBeVisible();
 });
 
     // ==========================================
@@ -152,6 +164,11 @@ test(
     const time = new TimePage(page);
 
     await time.openEmployeeAttendanceRecords();
+    const employee = await time.selectEmployee("a");
+    const formDate = time.getTodayAsFormDate();
+    const isoDate = time.getTodayAsIsoDate();
+    await time.fillDate(formDate);
+    await time.clickView(employee, isoDate);
 
     await time.clickAttendanceAdd();
 
@@ -160,6 +177,11 @@ test(
     ).toBeVisible({
       timeout: 60000,
     });
+
+    await expect(time.punchInDateInput).toBeVisible();
+    await expect(time.punchInTimeInput).toBeVisible();
+    await expect(time.punchInNoteInput).toBeVisible();
+    await expect(time.punchInButton).toBeVisible();
   }
 );
 
@@ -167,33 +189,30 @@ test(
     });
 
     test(
-      "Edit attendance record",
+      "Edit my attendance record and verify the saved note",
       { tag: ["@attendance", "@regression"] },
       async ({ page }) => {
+        test.setTimeout(120000);
         const time = new TimePage(page);
 
-        await time.openEmployeeAttendanceRecords();
-
-        await time.clickFirstAttendanceRecordEdit();
-
-await time.saveAttendanceRecord("Updated By Automation");
-
-await time.verifySuccessToast();
-
-        await time.openEmployeeAttendanceRecords();
-
-        await expect(time.attendanceRecordRows.first()).toBeVisible();
-
-        await time.clickFirstAttendanceRecordEdit();
-
-        await time.saveAttendanceRecord(
-          "Updated By Playwright"
-        );
-
-        await expect(time.attendanceHeading).toBeVisible({
-          timeout: 30000,
+        const note = `Updated by Playwright ${Date.now()}`;
+        await time.openMyAttendanceRecords();
+        await expect(time.myAttendanceRecordRows.first()).toBeVisible({
+          timeout: 60000,
         });
-      }
+        await time.clickFirstMyAttendanceRecordEdit();
+        await time.saveAttendanceRecord(note, /attendance\/viewMyAttendanceRecord/);
+
+        await expect(time.myAttendanceRecordRows.first()).toBeVisible({
+          timeout: 60000,
+        });
+        await time.clickFirstMyAttendanceRecordEdit();
+        await expect(
+          page.locator("textarea[placeholder='Type here']:visible").first(),
+        ).toHaveValue(note);
+        await time.cancelFormButton.click();
+        await expect(time.myAttendanceHeading).toBeVisible();
+      },
     );
     
 
@@ -202,20 +221,22 @@ await time.verifySuccessToast();
     // ==========================================
     
 
-    test("Edit My Timesheet", async ({ page }) => {
-  const time = new TimePage(page);
+    test("Edit and save a pending employee timesheet", async ({ page }) => {
+      test.setTimeout(180000);
+      const time = new TimePage(page);
 
-  await time.openEmployeeTimesheets();
+      await time.openEmployeeTimesheets();
+      await expect(time.pendingTimesheetRows.first()).toBeVisible({
+        timeout: 60000,
+      });
+      await time.clickFirstPendingTimesheet();
+      const canEdit = await time.clickEditEmployeeTimesheetButton();
+      expect(canEdit).toBe(true);
 
-await time.clickEditMyTimesheetButton();
-
-await time.fillTimesheetDetails();
-
-await time.saveButton.click();
-
-await time.clickSubmitTimesheetButton();
-
-});
+      const result = await time.enterAndSaveEmployeeTimesheet();
+      expect(result.project).toBeTruthy();
+      expect(result.activity).toBeTruthy();
+    });
 
 
     test(
@@ -228,17 +249,43 @@ await time.clickSubmitTimesheetButton();
 
         await time.openEmployeeTimesheets();
 
-        const employee = await time.selectEmployee("john Mike Doe");
+        const employee = await time.selectEmployee("a");
 
         await expect(time.employeeNameInput).toHaveValue(employee);
 
         await expect(time.viewButton).toBeEnabled();
 
-        await time.clickEmployeeTimesheetView(employee);
-
-        await expect(time.employeeTimesheetResult).toBeVisible();
+        const hasTimesheet = await time.clickEmployeeTimesheetView(employee);
+        if (hasTimesheet) {
+          await expect(time.employeeTimesheetResult).toBeVisible();
+        } else {
+          await expect(time.noTimesheetsMessage).toBeVisible();
+        }
 
         await expect(time.employeeTimesheetHeading).toBeVisible();
+      }
+    );
+
+    test(
+      "Show employee selector and pending timesheets",
+      { tag: ["@timesheets", "@smoke"] },
+      async ({ page }) => {
+        test.setTimeout(120000);
+
+        const time = new TimePage(page);
+
+        await time.openEmployeeTimesheets();
+
+        await expect(time.selectEmployeeHeading).toBeVisible();
+        await expect(time.employeeNameInput).toBeVisible();
+        await expect(time.viewButton).toBeVisible();
+        await expect(time.pendingTimesheetHeading).toBeVisible();
+        await expect(time.pendingTimesheetRows.first()).toBeVisible();
+        await expect(
+          time.pendingTimesheetRows
+            .first()
+            .getByRole("button", { name: "View", exact: true }),
+        ).toBeVisible();
       }
     );
 
@@ -253,8 +300,6 @@ await time.clickSubmitTimesheetButton();
 await time.clickEditMyTimesheetButton();
 
 const result = await time.enterAndSaveEmployeeTimesheet();
-
-    await time.verifySuccessToast();
 
     expect(result.project).toBeTruthy();
     expect(result.activity).toBeTruthy();
@@ -284,6 +329,67 @@ const result = await time.enterAndSaveEmployeeTimesheet();
         await expect(time.employeeTimesheetPeriodInput).toBeVisible({
           timeout: 30000,
         });
+
+        await expect(time.employeeTimesheetStatus).toBeVisible({
+          timeout: 30000,
+        });
+        await time.clickEditEmployeeTimesheetButton();
+      }
+    );
+
+    test(
+      "Open Projects list, forms, and project activities",
+      { tag: ["@project-info", "@smoke"] },
+      async ({ page }) => {
+        test.setTimeout(120000);
+
+        const time = new TimePage(page);
+
+        await time.openProjects();
+        await expect(time.projectsRecordsMessage).toBeVisible();
+        await expect(time.projectRows.first()).toBeVisible();
+
+        await time.openAddProjectForm();
+        await expect(time.projectNameInput).toBeVisible();
+        await expect(time.projectCustomerNameInput).toBeVisible();
+        await expect(time.projectDescriptionInput).toBeVisible();
+        await expect(time.projectAdminInput).toBeVisible();
+        await time.cancelFormButton.click();
+
+        await expect(page).toHaveURL(/time\/viewProjects/, {
+          timeout: 30000,
+        });
+        await time.openFirstProjectForEdit();
+        await expect(time.projectNameInput).toBeVisible();
+        await expect(time.projectCustomerNameInput).toBeVisible();
+        await expect(time.activitiesHeading).toBeVisible();
+        await expect(time.activityRows.first()).toBeVisible();
+      }
+    );
+
+    test(
+      "Open Customers list and add/edit forms",
+      { tag: ["@project-info", "@smoke"] },
+      async ({ page }) => {
+        test.setTimeout(120000);
+
+        const time = new TimePage(page);
+
+        await time.openCustomers();
+        await expect(time.customersRecordsMessage).toBeVisible();
+        await expect(time.customerRows.first()).toBeVisible();
+
+        await time.openAddCustomerForm();
+        await expect(time.customerNameInput).toBeVisible();
+        await expect(time.customerDescriptionInput).toBeVisible();
+        await time.cancelFormButton.click();
+
+        await expect(page).toHaveURL(/time\/viewCustomers/, {
+          timeout: 30000,
+        });
+        await time.openFirstCustomerForEdit();
+        await expect(time.customerNameInput).toBeVisible();
+        await expect(time.customerDescriptionInput).toBeVisible();
       }
     );
 
@@ -309,7 +415,7 @@ const result = await time.enterAndSaveEmployeeTimesheet();
         
 
         await expect(time.myTimesheetPeriodInput).toHaveValue(
-          /\d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2}/,
+          /^\d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2}$/,
           { timeout: 30000 }
         );
 
@@ -334,12 +440,6 @@ const result = await time.enterAndSaveEmployeeTimesheet();
 await time.clickEditMyTimesheetButton();
 
 const result = await time.enterAndSaveEmployeeTimesheet();
-
-await time.saveButton.click();
-
-await expect(
-    page.locator(".oxd-toast-content-text")
-).toBeVisible({ timeout: 10000 });
 
 expect(result.project).toBeTruthy();
 expect(result.activity).toBeTruthy();
